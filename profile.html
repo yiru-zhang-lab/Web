@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>个人中心 - 学伴监督系统</title>
+    <style>
+        .dashboard {
+            max-width: 1200px;
+            margin: 2rem auto;
+            padding: 0 1rem;
+        }
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 1rem;
+            margin-bottom: 2rem;
+        }
+        .stat-card {
+            background: white;
+            padding: 1.5rem;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        .progress-bar {
+            height: 8px;
+            background: #eee;
+            border-radius: 4px;
+            overflow: hidden;
+        }
+        .progress {
+            height: 100%;
+            background: #2ecc71;
+            width: 75%;
+        }
+        .posts-grid {
+            display: grid;
+            gap: 1rem;
+        }
+        .post-card {
+            background: white;
+            padding: 1rem;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        /* 新增导航样式 */
+        .nav-group {
+            display: flex;
+            gap: 1rem;
+        }
+        .nav-btn {
+            padding: 0.8rem 1.2rem;
+            background: #e74c3c;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: opacity 0.2s;
+        }
+        .nav-btn:hover {
+            opacity: 0.9;
+        }
+    </style>
+</head>
+<body>
+    <header class="header">
+        <h1 onclick="location.href='index.html'" style="cursor:pointer;">学伴监督系统</h1>
+        <div class="nav-group">
+            <button class="nav-btn" onclick="location.href='index.html'">返回首页</button>
+            <button class="nav-btn" onclick="logout()">退出登录</button>
+        </div>
+    </header>
+    <div class="dashboard">
+        <div class="profile-header">
+            <h2 id="nickname">张三同学</h2>
+            <button onclick="editProfile()">编辑资料</button>
+        </div>
+        <p class="bio" id="bio">正在备考英语六级，寻找晨读搭子！</p>
+        
+        <div class="stats-grid">
+            <div class="stat-card">
+                <h3>进行中计划</h3>
+                <p>3 个</p>
+                <div class="progress-bar">
+                    <div class="progress"></div>
+                </div>
+            </div>
+            <div class="stat-card">
+                <h3>本周完成率</h3>
+                <p>85%</p>
+                <div class="progress-bar">
+                    <div class="progress" style="width:85%"></div>
+                </div>
+            </div>
+            <div class="stat-card">
+                <h3>学习搭子</h3>
+                <p>5 位</p>
+            </div>
+        </div>
+
+        <div class="posts-grid">
+            <div class="post-card">
+                <h4>今日学习动态</h4>
+                <p>已完成数据结构第三章复习 ✔️</p>
+                <small>2小时前发布</small>
+            </div>
+            <div class="post-card">
+                <h4>英语学习打卡</h4>
+                <p>今日完成50个单词背诵 📖</p>
+                <small>5小时前发布</small>
+            </div>
+        </div>
+    </div>
+    <div id="editModal" class="modal">
+        <div class="modal-content">
+            <span class="modal-close" onclick="document.getElementById('editModal').style.display='none'">&times;</span>
+            <h3>📝 编辑个人资料</h3>
+            <input type="text" id="editNickname" placeholder="输入昵称...">
+            <textarea id="editBio" placeholder="写下你的个人简介..."></textarea>
+            <button onclick="saveProfile()">保存修改</button>
+        </div>
+    </div>
+</div>
+
+<style>
+.profile-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 2rem;
+    padding: 1rem;
+    background: #f8f9fa;
+    border-radius: 8px;
+}
+
+.modal-content {
+    background: white;
+    padding: 2.5rem;
+    width: 600px;
+    max-width: 90%;
+    margin: 15vh auto;
+    border-radius: 12px;
+    box-shadow: 0 8px 30px rgba(0,0,0,0.2);
+}
+
+.modal-content h3 {
+    font-size: 1.5rem;
+    margin-bottom: 2rem;
+    text-align: center;
+    color: #2c3e50;
+}
+
+.modal-content input,
+.modal-content textarea {
+    width: 100%;
+    padding: 1rem;
+    margin-bottom: 1.5rem;
+    border: 2px solid #eee;
+    border-radius: 8px;
+    font-size: 1rem;
+    transition: border-color 0.3s;
+}
+
+.modal-content input:focus,
+.modal-content textarea:focus {
+    border-color: #3498db;
+    outline: none;
+}
+
+.modal-content textarea {
+    min-height: 120px;
+    resize: vertical;
+}
+
+.modal-content button {
+    background: #3498db;
+    color: white;
+    padding: 1rem 2rem;
+    border-radius: 8px;
+    font-size: 1rem;
+    transition: transform 0.2s, background 0.2s;
+}
+
+.modal-content button:hover {
+    background: #2980b9;
+    transform: translateY(-2px);
+}
+
+/* 新增关闭按钮 */
+.modal-close {
+    position: absolute;
+    top: 1rem;
+    right: 1.5rem;
+    font-size: 1.5rem;
+    cursor: pointer;
+    color: #95a5a6;
+    transition: color 0.2s;
+}
+
+.modal-close:hover {
+    color: #e74c3c;
+}
+</style>
+
+<script>
+// 加载用户数据
+function loadProfile() {
+    const user = JSON.parse(localStorage.getItem('currentUser'));
+    if (!user) {
+        alert('请先登录');
+        location.href = 'user.html';
+        return;
+    }
+    document.getElementById('nickname').textContent = user.nickname;
+    document.getElementById('bio').textContent = user.bio;
+}
+
+function editProfile() {
+    const user = JSON.parse(localStorage.getItem('currentUser'));
+    document.getElementById('editNickname').value = user.nickname;
+    document.getElementById('editBio').value = user.bio || '';  // 处理空值情况
+    document.getElementById('editModal').style.display = 'block';
+}
+
+function saveProfile() {
+    const nickname = document.getElementById('editNickname').value;
+    const bio = document.getElementById('editBio').value;
+    
+    if (!nickname.trim()) {
+        alert('昵称不能为空');
+        return;
+    }
+    
+    const user = JSON.parse(localStorage.getItem('currentUser'));
+    user.nickname = nickname;
+    user.bio = bio;
+    
+    // 同时更新本地存储中的用户数据
+    const userKey = 'user_' + user.phone;
+    localStorage.setItem(userKey, JSON.stringify({
+        ...JSON.parse(localStorage.getItem(userKey)),
+        nickname: nickname,
+        bio: bio
+    }));
+    
+    localStorage.setItem('currentUser', JSON.stringify(user));
+    loadProfile();
+    document.getElementById('editModal').style.display = 'none';
+}
+
+// 点击模态框外部关闭
+window.onclick = function(event) {
+    const modal = document.getElementById('editModal');
+    if (event.target == modal) {
+        modal.style.display = 'none';
+    }
+}
+
+// 初始化加载
+window.onload = loadProfile;
+</script>
+<script>
+function logout() {
+    // 保存当前用户数据到本地存储
+    const user = JSON.parse(localStorage.getItem('currentUser'));
+    if (user) {
+        const userKey = 'user_' + user.phone;
+        const storedUser = JSON.parse(localStorage.getItem(userKey));
+        // 合并更新后的数据
+        localStorage.setItem(userKey, JSON.stringify({
+            ...storedUser,
+            nickname: user.nickname,
+            bio: user.bio
+        }));
+    }
+    
+    localStorage.removeItem('currentUser');
+    alert('已退出登录');
+    location.href = 'user.html';
+}
+</script>

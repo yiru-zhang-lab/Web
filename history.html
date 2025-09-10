@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>历史申请记录</title>
+    <link rel="stylesheet" href="friends.html">
+    <style>
+    .history-container {
+        max-width: 800px;
+        margin: 0 auto;
+        padding: 2rem;
+    }
+    .history-item {
+        background: white;
+        padding: 1.5rem;
+        margin: 1rem 0;
+        border-radius: 12px;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+    }
+    .status-tag {
+        padding: 0.3rem 1rem;
+        border-radius: 20px;
+        font-size: 0.9em;
+    }
+    .accepted {
+        background: #2ecc71;
+        color: white;
+    }
+    .rejected {
+        background: #e74c3c;
+        color: white;
+    }
+    .timestamp {
+        color: #95a5a6;
+        font-size: 0.8em;
+    }
+    </style>
+</head>
+<body>
+    <header class="header">
+        <h1>📜 历史申请记录</h1>
+        <button class="nav-btn" onclick="location.href='friends.html'">← 返回好友列表</button>
+    </header>
+
+    <div class="history-container">
+        <div id="historyList">
+            <!-- 示例数据 -->
+            <div class="history-item">
+                <div class="user-info">
+                    <img src="avatar2.png" width="50" height="50" style="border-radius:50%">
+                    <div>
+                        <h3>Alice <span class="timestamp">2023-12-15 14:30</span></h3>
+                        <p class="status-tag accepted">已接受</p>
+                    </div>
+                </div>
+                <div class="request-detail">
+                    <p>📝 申请理由：一起准备英语四级考试</p>
+                    <p>⏰ 处理时间：2023-12-15 14:35</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+    function loadHistory() {
+        const history = JSON.parse(localStorage.getItem('handledRequests')) || [];
+        const container = document.getElementById('historyList');
+        
+        if(history.length === 0) {
+            container.innerHTML = `<div class="empty-tip">📭 暂无历史申请记录</div>`;
+            return;
+        }
+
+        container.innerHTML = history.map(request => `
+            <div class="history-item">
+                <div class="user-info">
+                    <img src="${request.avatar}" width="50" height="50" style="border-radius:50%">
+                    <div>
+                        <h3>${request.nickname} 
+                            <span class="timestamp">${new Date(request.timestamp).toLocaleString()}</span>
+                        </h3>
+                        <p class="status-tag ${request.rejectReason ? 'rejected' : 'accepted'}">
+                            ${request.rejectReason ? '已拒绝' : '已接受'}
+                        </p>
+                    </div>
+                </div>
+                <div class="request-detail">
+                    <p>📝 申请理由：${request.reason}</p>
+                    ${request.rejectReason ? 
+                        `<p>🗑️ 拒绝理由：${request.rejectReason}</p>` : 
+                        `<p>⏰ 添加时间：${new Date(request.timestamp).toLocaleDateString()}</p>`}
+                </div>
+            </div>
+        `).join('');
+    }
+    window.onload = loadHistory;
+    </script>
+</body>
+</html>

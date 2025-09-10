@@ -1,0 +1,789 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>好友管理 - 学伴监督系统</title>
+    <style>
+    /* 新增美化样式 */
+    .friend-card {
+        padding: 1.2rem;
+        background: white;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+        transition: transform 0.2s;
+        margin-bottom: 1rem;
+    }
+    .friend-card:hover {
+        transform: translateY(-2px);
+    }
+    .friend-info {
+        margin-left: 1.5rem;
+        flex: 1;
+    }
+    .friend-info h3 {
+        color: #2c3e50;
+        margin: 0 0 0.3rem;
+        font-size: 1.1rem;
+    }
+    .nav-footer {
+        position: fixed;
+        bottom: 0;
+        width: 100%;
+        background: white;
+        padding: 1rem;
+        box-shadow: 0 -2px 8px rgba(0,0,0,0.05);
+    }
+    .star-icon {
+        color: #ffd700;
+        margin-left: 1rem;
+        cursor: pointer;
+    }
+    /* 复用首页样式 */
+    .friend-list {
+        display: grid;
+        gap: 1rem;
+        margin-top: 1rem;
+    }
+    .friend-card {
+        display: flex;
+        align-items: center;
+        padding: 1rem;
+        background: #f8f9fa;
+        border-radius: 8px;
+    }
+    .online-status {
+        width: 12px;
+        height: 12px;
+        border-radius: 50%;
+        margin-right: 1rem;
+    }
+    .online {
+        background: #2ecc71;
+    }
+    .chat-btn {
+        margin-left: auto;
+        padding: 0.5rem 1rem;
+        background: #3498db;
+        color: white;
+        border-radius: 20px;
+    }
+    </style>
+</head>
+<body>
+    <header class="header">
+        <h1 style="font-family: 'Microsoft Yahei', sans-serif;">👥 我的学伴</h1>
+        <div class="friend-actions">
+            <button class="action-btn" onclick="showInviteDialog()">📩 邀请绑定</button>
+            <button class="action-btn" onclick="showMatchDialog()">💞 智能匹配</button>
+            <div class="user-icon" onclick="checkLogin()">👤</div>
+        </div>
+    </header>
+
+    <!-- 新增邀请弹窗 -->
+    <div id="inviteDialog" class="dialog">
+        <div class="dialog-content">
+            <h3>好友邀请</h3>
+            <div class="input-group">
+                <input type="tel" id="searchPhone" placeholder="输入手机号" pattern="[0-9]{11}">
+                <button onclick="searchUser()">🔍 搜索</button>
+            </div>
+            <div id="searchResult"></div>
+            <div class="input-group">
+                <input type="text" id="friendNote" placeholder="设置备注名">
+                <select id="expectation">
+                    <option value="study">学习监督</option>
+                    <option value="exam">备考互助</option>
+                    <option value="skill">技能交流</option>
+                </select>
+            </div>
+            <button class="confirm-btn" onclick="sendInvite()">发送邀请</button>
+            <button class="cancel-btn" onclick="closeDialogs()">取消</button>
+        </div>
+    </div>
+
+    <!-- 新增匹配弹窗 -->
+    <div id="matchDialog" class="dialog">
+        <div class="dialog-content">
+            <h3>智能匹配</h3>
+            <div class="matching-criteria">
+                <select id="matchType">
+                    <option value="personality">性格匹配</option>
+                    <option value="interest">兴趣匹配</option>
+                    <option value="goal">目标匹配</option>
+                </select>
+                <textarea id="matchExpect" placeholder="描述您的匹配期望（例如：需要晨型学习伙伴）"></textarea>
+            </div>
+            <div id="matchList"></div>
+            <button class="confirm-btn" onclick="startMatching()">开始匹配</button>
+            <button class="cancel-btn" onclick="closeDialogs()">关闭</button>
+        </div>
+    </div>
+
+    <main class="main-content" style="padding-bottom: 80px">
+        <!-- 新增申请列表 -->
+        <section class="module" id="requestSection">
+            <h2>📩 好友申请</h2>
+            <div class="request-list" id="requestList"></div>
+        </section>
+        
+        <!-- 新增历史申请切换按钮 -->
+        <div class="history-switch">
+            <button onclick="location.href='history.html'">查看历史申请记录</button>
+        </div>
+        <!-- 好友列表 -->
+        <section class="module">
+            <div class="friend-list" id="friendList">
+                <!-- 示例数据 -->
+                <div class="friend-card">
+                    <div class="online-status online"></div>
+                    <img src="avatar1.png" width="50" height="50" style="border-radius:50%">
+                    <div class="friend-info">
+                        <h3>学霸小张 ★<span class="star-icon">⭐</span></h3>
+                        <p>📚 正在学习：高等数学 | ✅ 今日打卡3次</p>
+                    </div>
+                    .unread-badge {
+                        background: red;
+                        color: white;
+                        border-radius: 50%;
+                        padding: 2px 6px;
+                        font-size: 12px;
+                        position: absolute;
+                        top: -8px;
+                        right: -8px;
+                    }
+                    
+                    .chat-btn-container {
+                        position: relative;
+                        margin-left: auto;
+                    }
+                    <button class="chat-btn" onclick="openChat('13800138001')">
+                        💬 聊天
+                        <span class="unread-badge">2</span>
+                    </button>
+                </div>
+                <!-- 动态生成部分保持不变 -->
+            </div>
+        </section>
+    </main>
+
+    <!-- 新增底部导航 -->
+    <div class="nav-footer">
+        <button class="nav-btn" onclick="location.href='index.html'" 
+                style="width:100%; background:#3498db; padding:1rem">
+            🏠 返回首页
+        </button>
+    </div>
+
+    <script>
+    // 增强好友数据结构
+    let friends = JSON.parse(localStorage.getItem('friends')) || [
+        {
+            phone: "13800138001",
+            nickname: "",
+            avatar: "default-avatar.png/avatar1.png",
+            online: true,
+            starred: false,
+            studyLogs: ["✅ 完成英语六级备考", "📚 正在背单词"]
+        },
+        {
+            phone: "13800138002",
+            nickname: "Bob",
+            avatar: "default-avatar.png/avatar2.png",
+            online: false,
+            starred: true,
+            studyLogs: ["⏰ 连续打卡21天"]
+        },
+        {
+            phone: "13800138003",
+            nickname: "Charlie", 
+            avatar: "default-avatar.png/avatar3.png",
+            online: true,
+            starred: false,
+            studyLogs: ["📖 阅读《计算机组成原理》"]
+        },
+        {
+            phone: "13800138004",
+            nickname: "David",
+            avatar: "default-avatar.png/avatar4.png",
+            online: true,
+            starred: false,
+            studyLogs: ["🎯 完成本周学习目标"]
+        },
+        {
+            phone: "13800138005",
+            nickname: "Eva",
+            avatar: "default-avatar.png/avatar5.png",
+            online: false,
+            starred: false,
+            studyLogs: ["💻 正在调试Python代码"]
+        }
+    ];
+    
+    function renderFriends() {
+        const container = document.getElementById('friendList');
+        
+        // 先按星标置顶，再按昵称排序
+        const sortedFriends = [...friends].sort((a, b) => {
+            if (b.starred - a.starred !== 0) return b.starred - a.starred;  // 星标优先
+            return a.nickname.localeCompare(b.nickname, 'zh-Hans-CN');  // 中文拼音排序
+        });
+        
+        container.innerHTML = sortedFriends.map(friend => `
+            <div class="friend-card">
+                <div class="online-status ${friend.online ? 'online' : ''}"></div>
+                <img src="${friend.avatar}" width="50" height="50" 
+                     style="border-radius:50%;cursor:pointer" 
+                     onclick="showFriendDetail('${friend.phone}')">
+                <div class="friend-info">
+                    <h3>
+                        ${friend.nickname}
+                        <span class="star-icon" onclick="toggleStar('${friend.phone}')">
+                            ${friend.starred ? '⭐' : '☆'}
+                        </span>
+                    </h3>
+                    <p>${friend.bio || '暂无个性签名'}</p>
+                    <div class="study-progress" id="detail-${friend.phone}" style="display:none">
+                        ${friend.studyLogs?.map(log => `<div>${log}</div>`).join('') || '暂无学习记录'}
+                    </div>
+                </div>
+                <div class="friend-actions">
+                    <button class="edit-btn" onclick="showEditDialog('${friend.phone}')">✏️ 修改备注</button>
+                    <button class="chat-btn" onclick="location.href='chat.html?user=${friend.phone}'">
+                        💬 聊天
+                    </button>
+                </div>
+            </div>
+        `).join('');
+    }
+
+    // 新增备注修改对话框
+    function showEditDialog(phone) {
+        const friend = friends.find(f => f.phone === phone);
+        const dialog = document.getElementById('editDialog');
+        const input = dialog.querySelector('input');
+        
+        input.value = friend.nickname || '';
+        dialog.style.display = 'block';
+        
+        // 保存当前正在编辑的好友
+        dialog.dataset.editingPhone = phone;
+    }
+
+    function saveNickname() {
+        const dialog = document.getElementById('editDialog');
+        const phone = dialog.dataset.editingPhone;
+        const newName = document.getElementById('nicknameInput').value;
+        const taskType = document.getElementById('taskType').value;
+    
+        const friend = friends.find(f => f.phone === phone);
+        if(friend) {
+            friend.nickname = newName;
+            friend.taskType = taskType; // 新增任务类型字段
+            localStorage.setItem('friends', JSON.stringify(friends));
+            renderFriends();
+            
+            // 添加保存成功提示
+            showToast('✅ 好友信息已更新！', 'success');
+        }
+        closeDialogs();
+    }
+    
+    // 新增Toast提示功能
+    function showToast(message, type) {
+        const toast = document.createElement('div');
+        toast.className = `toast ${type}`;
+        toast.textContent = message;
+        document.body.appendChild(toast);
+        
+        setTimeout(() => {
+            toast.remove();
+        }, 2000);
+    }
+
+// 在页面加载时初始化对话框
+window.onload = () => {
+    renderFriends();
+    
+    // 修复对话框初始化方式
+    if (!document.getElementById('editDialog')) {
+        document.body.insertAdjacentHTML('beforeend', `
+            <div id="editDialog" class="dialog">
+                <div class="dialog-content">
+                    <div class="dialog-header">
+                        <h3>👤 好友信息编辑</h3>
+                        <button class="close-btn" onclick="closeDialogs()">&times;</button>
+                    </div>
+                    <div class="form-group">
+                        <label for="nicknameInput">📛 好友昵称</label>
+                        <input type="text" id="nicknameInput" placeholder="请输入昵称（2-10个字符）">
+                    </div>
+                    <div class="form-group">
+                        <label for="taskType">🎯 监督任务</label>
+                        <select id="taskType" class="styled-select">
+                            <option value="study">学业监督</option>
+                            <option value="fitness">健身打卡</option>
+                            <option value="exam">备考互助</option>
+                            <option value="skill">技能提升</option>
+                        </select>
+                    </div>
+                    <div class="dialog-actions">
+                        <button class="confirm-btn save-btn" onclick="saveNickname()">💾 保存设置</button>
+                        <button class="cancel-btn" onclick="closeDialogs()">取消</button>
+                    </div>
+                </div>
+            </div>
+        `);
+    }
+};
+    function toggleStar(phone) {
+        const friend = friends.find(f => f.phone === phone);
+        if(friend) {
+            friend.starred = !friend.starred;
+            localStorage.setItem('friends', JSON.stringify(friends));
+            renderFriends();
+        }
+    }
+    
+    function showFriendDetail(phone) {
+        const detailDiv = document.getElementById(`detail-${phone}`);
+        detailDiv.style.display = detailDiv.style.display === 'none' ? 'block' : 'none';
+    }
+
+    // 好友申请处理
+    let handledRequests = JSON.parse(localStorage.getItem('handledRequests')) || [];
+    
+    // 增强申请处理函数
+    function handleRequest(phone, isAccept) {
+        const requests = JSON.parse(localStorage.getItem('friendRequests')) || [];
+        const index = requests.findIndex(r => r.phone === phone);
+        const request = requests[index];
+        
+        if (isAccept) {
+            // 添加好友
+            friends.push({
+                phone: phone,
+                nickname: request.nickname,
+                avatar: request.avatar,
+                online: true,
+                starred: false
+            });
+            alert(`已添加 ${request.nickname} 为好友！`);
+        } else {
+            // 弹出拒绝理由输入框
+            const reason = prompt('请输入拒绝理由（可选）：', '学习方向不一致');
+            request.rejectReason = reason || '无';
+            handledRequests.push(request);
+        }
+        
+        // 更新存储
+        requests.splice(index, 1);
+        localStorage.setItem('friendRequests', JSON.stringify(requests));
+        localStorage.setItem('handledRequests', JSON.stringify(handledRequests));
+        localStorage.setItem('friends', JSON.stringify(friends));
+        
+        renderRequests();
+        renderFriends();
+    }
+    
+    // 增强渲染函数
+    function renderRequests(showHistory = false) {
+        const container = document.getElementById('requestList');
+        const data = showHistory ? handledRequests : JSON.parse(localStorage.getItem('friendRequests')) || [];
+        
+        container.innerHTML = data.map(request => `
+            <div class="request-item">
+                <img src="${request.avatar}" width="40" height="40" style="border-radius:50%">
+                <div class="request-info">
+                    <h3>${request.nickname}</h3>
+                    <p>申请理由：${request.reason}</p>
+                    ${request.rejectReason ? `<p class="reject-reason">拒绝理由：${request.rejectReason}</p>` : ''}
+                    ${!showHistory ? `
+                    <div class="request-actions">
+                        <button onclick="handleRequest('${request.phone}', true)">✅ 同意</button>
+                        <button onclick="handleRequest('${request.phone}', false)">❌ 拒绝</button>
+                    </div>` : ''}
+                </div>
+            </div>
+        `).join('');
+    }
+    
+    // 新增历史记录切换
+    function toggleHistoryView() {
+        const btn = document.querySelector('#requestSection button');
+        const isHistory = btn.textContent.includes('历史');
+        btn.textContent = isHistory ? '查看新申请' : '查看历史申请记录';
+        renderRequests(!isHistory);
+    }
+
+    // 在页面加载时添加用户详情页处理
+    (function initUserDetail() {
+        const urlParams = new URLSearchParams(window.location.search);
+        const targetUser = urlParams.get('user');
+        
+        if(targetUser) {
+            const user = friends.find(f => f.nickname === targetUser || f.phone === targetUser);
+            if(user) {
+                showUserDetail(user);
+                document.querySelectorAll('.module').forEach(m => m.style.display = 'none');
+                document.getElementById('userDetail').style.display = 'block';
+            }
+        }
+    })();
+    
+    function showUserDetail(user) {
+        const detailContainer = document.getElementById('userDetail');
+        detailContainer.innerHTML = `
+            <div class="user-card">
+                <img src="${user.avatar}" width="80" height="80">
+                <h2>${user.nickname || user.phone}</h2>
+                <p>📱 ${user.phone}</p>
+                <div class="study-progress">
+                    ${user.studyLogs.map(log => `<div>${log}</div>`).join('')}
+                </div>
+                <button onclick="startChat('${user.phone}')">发送消息</button>
+            </div>
+        `;
+    }
+    </script>
+
+    <style>
+    .study-progress {
+        margin-top: 1rem;
+        padding: 1rem;
+        background: #f8f9fa;
+        border-radius: 8px;
+        transition: all 0.3s ease;
+    }
+    
+    .study-progress div {
+        padding: 0.5rem;
+        border-bottom: 1px solid #eee;
+    }
+    
+    .star-icon {
+        cursor: pointer;
+        font-size: 1.2rem;
+        vertical-align: middle;
+    }
+    .request-item {
+        background: #fff;
+        padding: 1rem;
+        margin: 1rem 0;
+        border-radius: 8px;
+        display: flex;
+        align-items: center;
+        box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    }
+    
+    .request-info {
+        margin-left: 1rem;
+        flex: 1;
+    }
+    
+    .request-actions {
+        margin-top: 0.5rem;
+        display: flex;
+        gap: 1rem;
+    }
+    
+    .request-actions button {
+        padding: 0.5rem 1rem;
+        border-radius: 20px;
+        border: none;
+        cursor: pointer;
+    }
+    
+    .reject-reason {
+        color: #e74c3c;
+        font-size: 0.9em;
+        margin-top: 0.5rem;
+    }
+    
+    .history-switch {
+        margin: 1rem 0;
+        text-align: center;
+    }
+    
+    .history-switch button {
+        background: #95a5a6;
+        color: white;
+        padding: 0.8rem 1.5rem;
+        border-radius: 25px;
+    }
+    </style>
+</body>
+</html>
+
+<script>
+// 新增好友匹配功能
+let matchRequests = JSON.parse(localStorage.getItem('matchRequests')) || [];
+
+function showInviteDialog() {
+    document.getElementById('inviteDialog').style.display = 'block';
+}
+
+function showMatchDialog() {
+    document.getElementById('matchDialog').style.display = 'block';
+}
+
+function closeDialogs() {
+    document.querySelectorAll('.dialog').forEach(d => d.style.display = 'none');
+}
+
+async function searchUser() {
+    const phone = document.getElementById('searchPhone').value;
+    const resultDiv = document.getElementById('searchResult');
+    
+    // 模拟搜索请求
+    const users = JSON.parse(localStorage.getItem('users')) || [];
+    const target = users.find(u => u.phone === phone);
+    
+    if(target) {
+        resultDiv.innerHTML = `
+            <div class="user-card">
+                <img src="${target.avatar}" width="40" height="40">
+                <div>
+                    <h4>${target.nickname}</h4>
+                    <p>${target.bio || '暂无简介'}</p>
+                </div>
+            </div>
+        `;
+    } else {
+        resultDiv.innerHTML = '<div class="error">未找到该用户</div>';
+    }
+}
+
+function sendInvite() {
+    const phone = document.getElementById('searchPhone').value;
+    const note = document.getElementById('friendNote').value;
+    const expectation = document.getElementById('expectation').value;
+    
+    // 存储邀请记录
+    matchRequests.push({
+        phone: phone,
+        note: note,
+        expectation: expectation,
+        timestamp: new Date().toISOString()
+    });
+    
+    localStorage.setItem('matchRequests', JSON.stringify(matchRequests));
+    alert('邀请已发送！');
+    closeDialogs();
+}
+
+async function startMatching() {
+    const type = document.getElementById('matchType').value;
+    const expect = document.getElementById('matchExpect').value;
+    
+    // 模拟匹配逻辑
+    const candidates = JSON.parse(localStorage.getItem('users')).filter(u => 
+        !friends.some(f => f.phone === u.phone) &&
+        u.tags?.includes(type)
+    );
+    
+    const matchList = document.getElementById('matchList');
+    matchList.innerHTML = candidates.map(u => `
+        <div class="match-card">
+            <img src="${u.avatar}" width="50" height="50">
+            <div>
+                <h4>${u.nickname}</h4>
+                <p>匹配度：${Math.floor(Math.random()*30 + 70)}%</p>
+                <p>${u.bio}</p>
+                <button onclick="sendMatchRequest('${u.phone}')">发送请求</button>
+            </div>
+        </div>
+    `).join('');
+}
+</script>
+
+<style>
+/* 新增编辑按钮样式 */
+.edit-btn {
+    background: #95a5a6;
+    color: white;
+    padding: 0.5rem 1rem;
+    border-radius: 20px;
+    margin-right: 1rem;
+}
+
+.friend-actions {
+    display: flex;
+    align-items: center;
+    margin-left: auto;
+}
+
+.dialog-actions {
+    margin-top: 1rem;
+    display: flex;
+    gap: 1rem;
+    justify-content: flex-end;
+}
+
+#nicknameInput {
+    width: 100%;
+    padding: 0.8rem;
+    margin: 1rem 0;
+    border: 2px solid #ddd;
+    border-radius: 8px;
+}
+
+/* 新增编辑对话框样式 */
+.dialog {
+    background: rgba(0,0,0,0.4);
+    display: none;
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    align-items: center;
+    justify-content: center;
+}
+
+.dialog-content {
+    background: #fff;
+    border-radius: 12px;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.2);
+    width: 420px;
+    padding: 2rem;
+    position: relative;
+}
+
+.dialog-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 1.5rem;
+}
+
+.form-group {
+    margin: 1.2rem 0;
+}
+
+.form-group label {
+    display: block;
+    margin-bottom: 0.8rem;
+    color: #2c3e50;
+    font-weight: 500;
+}
+
+.styled-select {
+    width: 100%;
+    padding: 0.8rem;
+    border: 2px solid #e0e0e0;
+    border-radius: 8px;
+    appearance: none;
+    background: url("data:image/svg+xml;utf8,<svg...") no-repeat right 0.8rem center/12px;
+}
+
+.save-btn {
+    background: linear-gradient(135deg, #3498db, #2980b9);
+    padding: 0.8rem 1.5rem;
+    border-radius: 8px;
+    transition: transform 0.2s;
+}
+
+.save-btn:hover {
+    transform: translateY(-2px);
+}
+
+.dialog-content {
+    min-width: 560px;
+    background: linear-gradient(145deg, #ffffff, #f8fbff);
+    border-radius: 20px;
+    box-shadow: 0 16px 40px rgba(0,0,0,0.15);
+    padding: 2.5rem;
+    border: 1px solid rgba(255,255,255,0.3);
+}
+
+.dialog h3 {
+    font-size: 1.8rem;
+    color: #2c3e50;
+    margin-bottom: 2rem;
+    padding-bottom: 1.2rem;
+    border-bottom: 3px solid #3498db;
+    position: relative;
+}
+
+.dialog h3::after {
+    content: '';
+    position: absolute;
+    bottom: -3px;
+    left: 0;
+    width: 120px;
+    height: 3px;
+    background: rgba(52, 152, 219, 0.2);
+}
+
+.input-group {
+    margin: 2rem 0;
+    gap: 1.5rem;
+}
+
+.input-group input, 
+.input-group select,
+.input-group textarea {
+    padding: 1.2rem;
+    border: 2px solid #e0e7ff;
+    border-radius: 12px;
+    font-size: 1.1rem;
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.input-group input:focus {
+    border-color: #3498db;
+    box-shadow: 0 0 0 4px rgba(52, 152, 219, 0.15);
+}
+
+.match-card {
+    background: white;
+    padding: 1.8rem;
+    border-radius: 16px;
+    margin: 1.5rem 0;
+    box-shadow: 0 6px 20px rgba(0,0,0,0.08);
+    transition: transform 0.3s, box-shadow 0.3s;
+}
+
+.match-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 8px 24px rgba(0,0,0,0.12);
+}
+
+.confirm-btn {
+    background: linear-gradient(135deg, #3498db, #2980b9);
+    font-size: 1.1rem;
+    letter-spacing: 1px;
+}
+
+.confirm-btn:hover {
+    box-shadow: 0 4px 12px rgba(52, 152, 219, 0.3);
+}
+
+.match-progress {
+    width: 100px;
+    height: 100px;
+    background: conic-gradient(#3498db calc(75% * 3.6), #e0e7ff 0);
+    font-size: 1.4rem;
+    box-shadow: 0 0 12px rgba(52, 152, 219, 0.2);
+}
+
+.user-card {
+    padding: 1.5rem;
+    background: #f8f9ff;
+    border-radius: 12px;
+    border: 2px solid #e0e7ff;
+}
+</style>
+
+// 新增登录检查
+(function checkAuth() {
+    const user = JSON.parse(localStorage.getItem('currentUser'));
+    if (!user) {
+        alert('请先登录');
+        window.location.href = 'user.html';
+    }
+})();
+
+<!-- 在friends.html的main标签内添加 -->
+<section id="userDetail" style="display:none;">
+    <!-- 用户详情内容由JavaScript动态生成 -->
+</section>

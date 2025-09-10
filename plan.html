@@ -1,0 +1,3603 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>学习计划</title>
+    <style>
+        /* 复用首页样式 */
+        
+        
+        /* 新增计划页专属样式 */
+        .todo-list {
+            margin-top: 1rem;
+        }
+        
+        .todo-item {
+            display: flex;
+            align-items: center;
+            padding: 1rem;
+            background: #f8f9fa;
+            border-radius: 8px;
+            margin-bottom: 0.5rem;
+        }
+        
+        .todo-content {
+            flex: 1;
+            margin: 0 1rem;
+        }
+        
+        .add-todo {
+            display: flex;
+            gap: 1rem;
+            margin: 2rem 0;
+        }
+        
+        #newTodo {
+            flex: 1;
+            padding: 0.8rem;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+        }
+    </style>
+</head>
+<body>
+    <header class="header">
+        <h1>学习计划</h1>
+        <div class="user-icon" onclick="checkLogin()">👤</div>
+    </header>
+
+    <main class="main-content">
+        <!-- 新增选项卡导航 -->
+        <div class="plan-tabs">
+            <button class="tab-btn active" onclick="switchTab('daily')">每日计划</button>
+            <button class="tab-btn" onclick="switchTab('weekly')">每周计划</button>
+            <button class="tab-btn" onclick="switchTab('monthly')">每月计划</button>
+            <button class="tab-btn" onclick="location.href='ai-plan.html'">AI生成</button>
+        </div>
+
+        <!-- 每日计划模块 -->
+        <section class="module active-tab" id="dailyTab">
+            <h2>📅 每日计划</h2>
+            <div class="date-picker">
+                <input type="date" id="startDate" required>
+                <span>至</span>
+                <input type="date" id="endDate" required>
+                <button onclick="loadTasks()">加载</button>
+            </div>
+            <div class="add-todo">
+                <input type="text" id="dailyTask" placeholder="任务名称" style="flex:2">
+                <input type="date" id="taskDate" required>
+                <input type="time" id="taskTime" required>
+                <button onclick="addDailyTask()">添加</button>
+            </div>
+            <div class="progress-bar">
+                <div class="progress-fill" id="dailyProgress"></div>
+            </div>
+            <div class="todo-list" id="dailyList"></div>
+        </section>
+
+        <!-- 每周计划模块 -->
+        <section class="module" id="weeklyTab">
+            <h2>🗓️ 每周计划</h2>
+            <div class="date-picker">
+                <input type="week" id="weekSelector" required>
+                <button onclick="loadWeeklyTasks()">加载</button>
+            </div>
+            <div class="add-todo">
+                <input type="text" id="weeklyTask" placeholder="任务名称" style="flex:2">
+                <input type="date" id="taskStartDate" required>
+                <input type="date" id="taskEndDate" required>
+                <button onclick="addWeeklyTask()">添加</button>
+            </div>
+            <div class="progress-bar">
+                <div class="progress-fill" id="weeklyProgress"></div>
+            </div>
+            <div class="todo-list" id="weeklyList"></div>
+        </section>
+
+        <!-- 每月计划模块 -->
+        <section class="module" id="monthlyTab">
+            <h2>📆 每月计划</h2>
+            <div class="month-picker">
+                <input type="month" id="monthSelector" required>
+                <button onclick="loadMonthlyTasks()">加载</button>
+            </div>
+            <div class="add-todo">
+                <input type="text" id="monthlyTask" placeholder="任务名称" style="flex:2">
+                <button onclick="addMonthlyTask()">添加</button>
+            </div>
+            <div class="progress-bar">
+                <div class="progress-fill" id="monthlyProgress"></div>
+            </div>
+            <div class="todo-list" id="monthlyList"></div>
+        </section>
+
+        <!-- AI生成模块 -->
+        <section class="module" id="aiTab">
+            <h2>🤖 AI智能生成</h2>
+            <div class="ai-generator">
+                <button class="ai-btn" onclick="generateAIPlan()">生成学习计划</button>
+                <div class="ai-output" id="aiOutput"></div>
+            </div>
+        </section>
+    </main>
+
+    <div class="nav-footer">
+        <button class="nav-btn" onclick="location.href='index.html'" 
+                style="width:100%; background:#3498db; padding:1rem">
+            🏠 返回首页
+        </button>
+    </div>
+</body>
+</html>
+
+<style>
+/* 新增样式 */
+.plan-tabs {
+    display: flex;
+    gap: 1rem;
+    margin-bottom: 2rem;
+}
+
+.tab-btn {
+    flex: 1;
+    padding: 1rem;
+    background: #f0f5f9;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all 0.3s;
+}
+
+.tab-btn.active {
+    background: #3498db;
+    color: white;
+}
+
+.module {
+    display: none;
+}
+
+.module.active-tab {
+    display: block;
+}
+
+.ai-btn {
+    width: 100%;
+    padding: 1.5rem;
+    background: #2ecc71;
+    font-size: 1.2rem;
+}
+
+.ai-output {
+    margin-top: 1rem;
+    padding: 1rem;
+    background: #f8f9fa;
+    border-radius: 8px;
+}
+
+/* 新增日历样式 */
+.date-picker {
+    display: flex;
+    gap: 1rem;
+    align-items: center;
+    margin: 1rem 0;
+}
+
+input[type="date"] {
+    padding: 0.5rem;
+    border: 1px solid #ddd;
+    border-radius: 4px;
+}
+
+.progress-bar {
+    height: 8px;
+    background: #eee;
+    border-radius: 4px;
+    margin: 1rem 0;
+}
+
+.progress-fill {
+    height: 100%;
+    background: #2ecc71;
+    border-radius: 4px;
+    transition: width 0.3s;
+}
+</style>
+
+<script>
+// 新增计划数据存储
+let plans = {
+    daily: JSON.parse(localStorage.getItem('dailyPlans')) || [],
+    weekly: JSON.parse(localStorage.getItem('weeklyPlans')) || [],
+    monthly: JSON.parse(localStorage.getItem('monthlyPlans')) || []
+};
+
+// 选项卡切换功能
+function switchTab(tab) {
+    document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+    document.querySelectorAll('.module').forEach(mod => mod.classList.remove('active-tab'));
+    
+    document.querySelector(`[onclick="switchTab('${tab}')"]`).classList.add('active');
+    document.getElementById(`${tab}Tab`).classList.add('active-tab');
+}
+
+// AI生成功能（示例）
+function generateAIPlan() {
+    const examplePlan = `AI建议计划：
+1. 每日：背30个单词 + 1小时专业学习
+2. 每周：完成3次实验 + 2篇论文阅读
+3. 每月：掌握1个新技术栈 + 通过阶段测试`;
+    document.getElementById('aiOutput').innerHTML = examplePlan;
+}
+
+// 各计划添加功能
+function addDailyTask() {
+    addTask('daily', 'dailyTask', 'dailyList');
+}
+
+function addWeeklyTask() {
+    addTask('weekly', 'weeklyTask', 'weeklyList');
+}
+
+function addMonthlyTask() {
+    addTask('monthly', 'monthlyTask', 'monthlyList');
+}
+
+function addTask(type, inputId, listId) {
+    const input = document.getElementById(inputId);
+    if (input.value.trim()) {
+        plans[type].push({ text: input.value.trim(), completed: false });
+        localStorage.setItem(`${type}Plans`, JSON.stringify(plans[type]));
+        input.value = '';
+        renderList(type, listId);
+    }
+}
+
+// 初始化显示每日计划
+window.onload = () => {
+    switchTab('daily');
+    renderList('daily', 'dailyList');
+    renderList('weekly', 'weeklyList');
+    renderList('monthly', 'monthlyList');
+};
+
+// 修改数据结构为按日期存储
+let dailyPlans = JSON.parse(localStorage.getItem('dailyPlans')) || {};
+
+function loadTasks() {
+    const start = document.getElementById('startDate').value;
+    const end = document.getElementById('endDate').value;
+    // 加载日期范围内的任务
+    renderDailyTasks(start, end);
+}
+
+function renderDailyTasks(start, end) {
+    const container = document.getElementById('dailyList');
+    let html = '';
+    let totalTasks = 0;
+    let completedTasks = 0;
+
+    const sortedDates = Object.keys(dailyPlans).sort();
+    
+    sortedDates.forEach(dateStr => {
+        if (new Date(dateStr) < new Date(start) || new Date(dateStr) > new Date(end)) return;
+        
+        const tasks = dailyPlans[dateStr] || [];
+        const dateTotal = tasks.length;
+        const dateCompleted = tasks.filter(t => t.completed).length;
+        
+        // 新增日期进度条
+        html += `<div class="day-section">
+                    <div class="day-header">
+                        <h3>${dateStr}</h3>
+                        <div class="day-progress">
+                            <span>${dateCompleted}/${dateTotal}</span>
+                            <div class="mini-progress">
+                                <div style="width: ${(dateCompleted/dateTotal)*100 || 0}%"></div>
+                            </div>
+                        </div>
+                    </div>
+                    ${tasks.map((task, index) => `
+                        <div class="todo-item ${task.completed ? 'completed' : ''}">
+                            <input type="checkbox" ${task.completed ? 'checked' : ''} 
+                                   onchange="toggleDailyTask('${dateStr}', ${index})">
+                            <div class="task-details">
+                                <span class="task-name">${task.text}</span>
+                                <span class="task-meta">预计完成时间：${task.time}</span>
+                            </div>
+                            <button class="delete-btn" onclick="deleteDailyTask('${dateStr}', ${index})">×</button>
+                        </div>
+                    `).join('')}
+                 </div>`;
+
+        totalTasks += dateTotal;
+        completedTasks += dateCompleted;
+    });
+    
+    container.innerHTML = html;
+    // 在渲染完成后自动更新进度
+    updateProgress(totalTasks, completedTasks);
+}
+
+function updateProgress(total, completed) {
+    const progressBar = document.getElementById('dailyProgress');
+    const totalTasks = Object.values(dailyPlans).flat().length;
+    const completedTasks = Object.values(dailyPlans).flat().filter(t => t.completed).length;
+    
+    const validTotal = total || totalTasks;
+    const validCompleted = completed || completedTasks;
+    
+    const progress = validTotal > 0 ? (validCompleted / validTotal * 100) : 0;
+    progressBar.style.width = `${progress}%`;
+    progressBar.parentNode.setAttribute('data-progress', `${validCompleted}/${validTotal}`);
+}
+
+function addDailyTask() {
+    const date = document.getElementById('taskDate').value;
+    const task = document.getElementById('dailyTask').value.trim();
+    const time = document.getElementById('taskTime').value;
+    
+    if (!date || !task || !time) {
+        alert('请填写完整信息');
+        return;
+    }
+    
+    if (!dailyPlans[date]) dailyPlans[date] = [];
+    dailyPlans[date].push({ 
+        text: task, 
+        time: time,
+        completed: false 
+    });
+    
+    localStorage.setItem('dailyPlans', JSON.stringify(dailyPlans));
+    document.getElementById('dailyTask').value = '';
+    document.getElementById('taskTime').value = '';
+    renderDailyTasks(document.getElementById('startDate').value, document.getElementById('endDate').value);
+}
+
+function updateProgress() {
+    const total = Object.values(dailyPlans).flat().length;
+    const completed = Object.values(dailyPlans).flat().filter(t => t.completed).length;
+    const progress = total > 0 ? (completed / total * 100) : 0;
+    document.getElementById('dailyProgress').style.width = `${progress}%`;
+}
+
+function toggleDailyTask(date, index) {
+    dailyPlans[date][index].completed = !dailyPlans[date][index].completed;
+    localStorage.setItem('dailyPlans', JSON.stringify(dailyPlans));
+    
+    // 新增强制重新渲染和进度更新
+    const startDate = document.getElementById('startDate').value;
+    const endDate = document.getElementById('endDate').value;
+    renderDailyTasks(startDate, endDate);
+    updateProgress();
+}
+
+function updateTaskName(date, index, newText) {
+    dailyPlans[date][index].text = newText.trim();
+    localStorage.setItem('dailyPlans', JSON.stringify(dailyPlans));
+}
+
+function deleteDailyTask(date, index) {
+    dailyPlans[date].splice(index, 1);
+    if (dailyPlans[date].length === 0) delete dailyPlans[date];
+    localStorage.setItem('dailyPlans', JSON.stringify(dailyPlans));
+    renderDailyTasks(document.getElementById('startDate').value, document.getElementById('endDate').value);
+}
+// 新增每月计划数据结构
+let monthlyPlans = JSON.parse(localStorage.getItem('monthlyPlans')) || {};
+
+function addMonthlyTask() {
+    const month = document.getElementById('monthSelector').value;
+    const taskText = document.getElementById('monthlyTask').value.trim();
+    
+    if (!month || !taskText) {
+        alert('请填写完整信息');
+        return;
+    }
+
+    if (!monthlyPlans[month]) monthlyPlans[month] = [];
+    monthlyPlans[month].push({
+        text: taskText,
+        completed: false
+    });
+    
+    localStorage.setItem('monthlyPlans', JSON.stringify(monthlyPlans));
+    document.getElementById('monthlyTask').value = '';
+    renderMonthlyTasks(month);
+}
+
+function renderMonthlyTasks(month) {
+    const container = document.getElementById('monthlyList');
+    const tasks = monthlyPlans[month] || [];
+    
+    let html = tasks.map((task, index) => `
+        <div class="todo-item ${task.completed ? 'completed' : ''}">
+            <input type="checkbox" ${task.completed ? 'checked' : ''} 
+                   onchange="toggleMonthlyTask('${month}', ${index})">
+            <div class="task-details">
+                <span class="task-name">${task.text}</span>
+                <div class="task-meta">
+                    <div class="mini-progress">
+                        <div style="width: ${task.completed ? '100%' : '0%'}"></div>
+                    </div>
+                </div>
+            </div>
+            <button class="delete-btn" onclick="deleteMonthlyTask('${month}', ${index})">×</button>
+        </div>
+    `).join('');
+    
+    container.innerHTML = html;
+    updateMonthlyProgress(tasks);
+}
+
+function toggleMonthlyTask(month, index) {
+    monthlyPlans[month][index].completed = !monthlyPlans[month][index].completed;
+    localStorage.setItem('monthlyPlans', JSON.stringify(monthlyPlans));
+    renderMonthlyTasks(month);
+}
+
+function deleteMonthlyTask(month, index) {
+    monthlyPlans[month].splice(index, 1);
+    if (monthlyPlans[month].length === 0) delete monthlyPlans[month];
+    localStorage.setItem('monthlyPlans', JSON.stringify(monthlyPlans));
+    renderMonthlyTasks(month);
+}
+
+function updateMonthlyProgress(tasks) {
+    const completed = tasks.filter(t => t.completed).length;
+    const total = tasks.length;
+    const progress = total > 0 ? (completed / total * 100) : 0;
+    
+    document.getElementById('monthlyProgress').style.width = `${progress}%`;
+    document.getElementById('monthlyProgress').parentNode.setAttribute('data-progress', `${completed}/${total}`);
+}
+</script>
+
+<style>
+/* 新增任务样式 */
+.task-details {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+}
+
+/* 统一任务项样式 */
+.todo-item {
+    padding: 1rem;
+    margin: 0.5rem 0;
+    background: #fff; /* 确保默认背景为白色 */
+    border: 1px solid #eee; /* 添加边框 */
+}
+
+.todo-item.completed {
+    background: #f0f5f9;
+    /* 移除红色背景设置 */
+}
+
+/* 新增错误状态样式 */
+.todo-item.error {
+    border-color: #e74c3c;
+    animation: shake 0.5s;
+}
+
+@keyframes shake {
+    0%, 100% { transform: translateX(0); }
+    25% { transform: translateX(-5px); }
+    75% { transform: translateX(5px); }
+}
+
+/* 统一元数据样式 */
+.task-meta {
+    font-size: 0.9rem;
+    color: #666;
+    display: flex;
+    gap: 1rem;
+    margin-top: 0.5rem;
+}
+
+/* 统一日期选择器样式 */
+.date-picker {
+    display: flex;
+    gap: 1rem;
+    align-items: center;
+    margin: 1rem 0;
+}
+
+.todo-item.completed {
+    background: #f0f5f9;
+    opacity: 0.7;
+}
+
+.todo-item.completed .task-name {
+    text-decoration: line-through;
+}
+
+.delete-btn {
+    background: none;
+    border: none;
+    color: #e74c3c;
+    font-size: 1.5rem;
+    cursor: pointer;
+    padding: 0 0.5rem;
+}
+
+/* 新增进度样式 */
+.day-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 1rem;
+}
+
+.day-progress {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+}
+
+.mini-progress {
+    width: 120px;
+    height: 6px;
+    background: #eee;
+    border-radius: 3px;
+    overflow: hidden;
+}
+
+.mini-progress div {
+    height: 100%;
+    background: #3498db;
+    transition: width 0.3s;
+}
+
+.progress-bar {
+    position: relative;
+}
+
+.progress-bar::after {
+    content: attr(data-progress);
+    position: absolute;
+    right: 10px;
+    color: white;
+    font-size: 0.8rem;
+}
+</style>
+
+<script>
+// 新增周计划数据结构
+let weeklyPlans = JSON.parse(localStorage.getItem('weeklyPlans')) || {};
+
+function loadWeeklyTasks() {
+    const week = document.getElementById('weekSelector').value;
+    const [year, weekNum] = week.split('-W');
+    const startDate = getDateOfISOWeek(year, weekNum);
+    const endDate = new Date(startDate);
+    endDate.setDate(startDate.getDate() + 6);
+    
+    renderWeeklyTasks(startDate, endDate);
+}
+
+// 修改周任务数据结构
+function addWeeklyTask() {
+    const week = document.getElementById('weekSelector').value;
+    const taskText = document.getElementById('weeklyTask').value.trim();
+    const startDate = document.getElementById('taskStartDate').value;
+    const endDate = document.getElementById('taskEndDate').value;
+    
+    if (!week || !taskText || !startDate || !endDate) {
+        alert('请填写完整信息');
+        return; // 添加return防止后续代码执行
+    }
+
+    if (!weeklyPlans[week]) weeklyPlans[week] = [];
+    weeklyPlans[week].push({
+        text: taskText,
+        startDate: startDate,
+        endDate: endDate,
+        completed: false
+    });
+    
+    localStorage.setItem('weeklyPlans', JSON.stringify(weeklyPlans));
+    document.getElementById('weeklyTask').value = '';
+    loadWeeklyTasks();
+}
+
+// 修改任务渲染逻辑
+function renderWeeklyTasks(start, end) {
+    const container = document.getElementById('weeklyList');
+    const week = document.getElementById('weekSelector').value;
+    const tasks = weeklyPlans[week] || [];
+    
+    let html = tasks.map((task, index) => `
+        <div class="todo-item ${task.completed ? 'completed' : ''}">
+            <input type="checkbox" ${task.completed ? 'checked' : ''} 
+                   onchange="toggleWeeklyTask('${week}', ${index})">
+            <div class="task-details">
+                <span class="task-name">${task.text}</span>
+                <div class="task-meta">
+                    <span>周期：${task.startDate} 至 ${task.endDate}</span>
+                    <div class="mini-progress">
+                        <div style="width: ${task.completed ? '100%' : '0%'}"></div>
+                    </div>
+                </div>
+            </div>
+            <button class="delete-btn" onclick="deleteWeeklyTask('${week}', ${index})">×</button>
+        </div>
+    `).join('');
+    
+    container.innerHTML = html;
+    updateWeeklyProgress(tasks);
+}
+
+function updateWeeklyProgress(tasks) {
+    const completed = tasks.filter(t => t.completed).length;
+    const total = tasks.length;
+    const progress = total > 0 ? (completed / total * 100) : 0;
+    
+    document.getElementById('weeklyProgress').style.width = `${progress}%`;
+    document.getElementById('weeklyProgress').parentNode.setAttribute('data-progress', `${completed}/${total}`);
+}
+
+// 周次工具函数
+function getDateOfISOWeek(year, week) {
+    const simple = new Date(year, 0, 1 + (week - 1) * 7);
+    const dow = simple.getDay();
+    return new Date(simple.getFullYear(), simple.getMonth(), simple.getDate() - (dow <= 4 ? dow - 1 : 6));
+}
+
+function updateWeeklyProgress(tasks) {
+    const total = tasks.length;
+    const completed = tasks.filter(t => t.completed).length;
+    const progress = total > 0 ? (completed / total * 100) : 0;
+    document.getElementById('weeklyProgress').style.width = `${progress}%`;
+    document.getElementById('weeklyProgress').parentNode.setAttribute('data-progress', `${completed}/${total}`);
+}
+
+function toggleWeeklyTask(week, index) {
+    weeklyPlans[week][index].completed = !weeklyPlans[week][index].completed;
+    localStorage.setItem('weeklyPlans', JSON.stringify(weeklyPlans));
+    loadWeeklyTasks();
+}
+
+function deleteWeeklyTask(week, index) {
+    weeklyPlans[week].splice(index, 1);
+    if (weeklyPlans[week].length === 0) delete weeklyPlans[week];
+    localStorage.setItem('weeklyPlans', JSON.stringify(weeklyPlans));
+    loadWeeklyTasks();
+}
+</script>
+
+<style>
+/* 新增月选择器样式 */
+.month-picker {
+    display: flex;
+    gap: 1rem;
+    align-items: center;
+    margin: 1rem 0;
+}
+
+input[type="month"] {
+    padding: 0.5rem;
+    border: 1px solid #ddd;
+    border-radius: 4px;
+}
+
+.task-progress {
+    width: 200px;
+    margin-top: 0.5rem;
+}
+
+.progress-bar {
+    height: 6px;
+    background: #eee;
+    border-radius: 3px;
+    overflow: hidden;
+}
+
+.progress-fill {
+    height: 100%;
+    background: #2ecc71;
+    transition: width 0.3s ease;
+}
+</style>
+
+<style>
+    /* 新增每日计划专属样式 */
+    #dailyTab {
+        padding: 2rem;
+        background: #f8faff;
+        border-radius: 16px;
+        box-shadow: 0 4px 12px rgba(50, 100, 200, 0.1);
+    }
+
+    .date-picker {
+        display: flex;
+        gap: 1rem;
+        align-items: center;
+        background: white;
+        padding: 1.5rem;
+        border-radius: 12px;
+        margin-bottom: 2rem;
+    }
+
+    .date-picker input {
+        padding: 1rem;
+        border: 2px solid #e0e7ff;
+        border-radius: 8px;
+        font-size: 1.1rem;
+        background: #f8f9ff;
+    }
+
+    .add-todo {
+        background: white;
+        padding: 1.5rem;
+        border-radius: 12px;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+    }
+
+    #dailyTask {
+        padding: 1.2rem;
+        font-size: 1.1rem;
+        border: 2px solid #e0e7ff;
+        border-radius: 8px;
+        transition: all 0.3s;
+    }
+
+    #dailyTask:focus {
+        border-color: #3498db;
+        box-shadow: 0 0 8px rgba(52, 152, 219, 0.2);
+    }
+
+    .progress-bar {
+        height: 12px;
+        background: #e0e7ff;
+        border-radius: 6px;
+        overflow: hidden;
+        margin: 2rem 0;
+    }
+
+    .progress-fill {
+        height: 100%;
+        background: linear-gradient(90deg, #3498db, #3b82f6);
+        transition: width 0.5s ease;
+    }
+
+    .todo-list {
+        gap: 1rem;
+    }
+
+    .todo-item {
+        padding: 1.5rem;
+        background: white;
+        border: 2px solid #f0f4ff;
+        border-radius: 12px;
+        transition: transform 0.3s;
+    }
+
+    .todo-item:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+    }
+/* 新增周计划专属样式 */
+#weeklyTab {
+    background: linear-gradient(135deg, #f8faff 0%, #f0f7ff 100%);
+    border-radius: 16px;
+    padding: 2rem;
+}
+
+.weekly-header {
+    display: flex;
+    align-items: center;
+    gap: 2rem;
+    margin-bottom: 2rem;
+}
+
+.week-timeline {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 0.5rem;
+    background: white;
+    padding: 1rem;
+    border-radius: 12px;
+    box-shadow: 0 4px 12px rgba(50, 100, 200, 0.1);
+}
+
+.day-column {
+    text-align: center;
+    padding: 1rem;
+    border-radius: 8px;
+    background: #f8f9ff;
+}
+
+/* 新增月计划专属样式 */
+#monthlyTab {
+    background: linear-gradient(135deg, #f8faff 0%, #f0f7ff 100%);
+    border-radius: 16px;
+    padding: 2rem;
+}
+
+.month-grid {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 0.5rem;
+    background: white;
+    padding: 1rem;
+    border-radius: 12px;
+    box-shadow: 0 4px 12px rgba(50, 100, 200, 0.1);
+}
+
+.calendar-day {
+    aspect-ratio: 1;
+    padding: 0.5rem;
+    border-radius: 8px;
+    background: #f8f9ff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+/* 统一增强样式 */
+.plan-card {
+    background: white;
+    padding: 1.5rem;
+    border-radius: 12px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+    margin-bottom: 1.5rem;
+    transition: transform 0.3s;
+}
+
+.plan-card:hover {
+    transform: translateY(-3px);
+}
+
+.time-period {
+    font-size: 1.2rem;
+    color: #2c3e50;
+    font-weight: 500;
+    margin-bottom: 1rem;
+}
+
+.progress-container {
+    background: #e0e7ff;
+    height: 10px;
+    border-radius: 5px;
+    overflow: hidden;
+}
+
+.progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #3498db, #3b82f6);
+    transition: width 0.5s ease;
+}
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</style>
+</script>
+</
+    

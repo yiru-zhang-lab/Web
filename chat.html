@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>好友聊天</title>
+    <style>
+    .chat-container {
+        max-width: 800px;
+        margin: 0 auto;
+        padding: 20px;
+    }
+    .message-area {
+        height: 70vh;
+        overflow-y: auto;
+        border: 1px solid #ddd;
+        padding: 15px;
+        margin-bottom: 20px;
+    }
+    .message {
+        margin: 10px 0;
+        padding: 10px;
+        border-radius: 15px;
+        max-width: 70%;
+    }
+    .received {
+        background: #f1f1f1;
+        margin-right: auto;
+    }
+    .sent {
+        background: #3498db;
+        color: white;
+        margin-left: auto;
+    }
+    .input-area {
+        display: flex;
+        gap: 10px;
+    }
+    #messageInput {
+        flex: 1;
+        padding: 10px;
+        border: 1px solid #ddd;
+    }
+    .emoji-btn, .upload-btn {
+        padding: 10px;
+        cursor: pointer;
+    }
+    
+    /* 新增红点提醒 */
+    .unread-badge {
+        background: red;
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        position: absolute;
+        top: 5px;
+        right: 5px;
+    }
+
+    /* 语音消息样式 */
+    audio {
+        width: 200px;
+        height: 40px;
+    }
+
+    /* 机器人消息样式 */
+    .message.bot {
+        background: #f1c40f;
+        color: #2c3e50;
+    }
+    </style>
+</head>
+<body>
+    <div class="chat-container">
+        <!-- 新增可折叠侧边栏 -->
+        <div class="sidebar">
+            <button class="toggle-btn" onclick="toggleSidebar()">👥</button>
+            <div class="friend-list" id="chatFriendList"></div>
+        </div>
+        
+        <!-- 原有聊天内容 -->
+        <div class="main-chat">
+            <h2 id="chatTarget"></h2>
+            <div class="message-area" id="messageArea"></div>
+        
+            <div class="input-area">
+                <button class="emoji-btn" onclick="toggleEmojiPicker()">😀</button>
+                <input type="text" id="messageInput" placeholder="输入消息...">
+                <label class="upload-btn">
+                    📎 <input type="file" id="fileInput" hidden accept="image/*,audio/*">
+                </label>
+                <button onclick="sendMessage()">发送</button>
+            </div>
+
+            <!-- 新增底部导航 -->
+            <div class="nav-footer" style="margin-top:1rem; display:flex; gap:1rem; justify-content:center">
+                <button onclick="location.href='index.html'" 
+                        style="padding:0.8rem 1.5rem; background:#3498db; color:white; border:none; border-radius:6px">
+                    🏠 返回首页
+                </button>
+                <button onclick="location.href='friends.html'" 
+                        style="padding:0.8rem 1.5rem; background:#95a5a6; color:white; border:none; border-radius:6px">
+                    👥 返回好友
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+    let currentChatUser = new URLSearchParams(window.location.search).get('user');
+    
+    function loadMessages() {
+        let messages = JSON.parse(localStorage.getItem(`chat_${currentChatUser}`)) || [];
+        messages.forEach(msg => appendMessage(msg));
+    }
+    
+    // 系统机器人配置
+    const chatBot = {
+        respond: function(message) {
+            if(message.content.includes('进度')) {
+                const progress = JSON.parse(localStorage.getItem('studyProgress')) || {};
+                return `当前任务进度：${progress.current || 0}/${progress.total || 0}`;
+            }
+            return null;
+        }
+    };
+    
+    // 修改sendMessage函数
+    async function sendMessage() {
+        const input = document.getElementById('messageInput');
+        const fileInput = document.getElementById('fileInput');
+        
+        let message = {
+            type: 'text',
+            content: input.value,
+            timestamp: new Date(),
+            sender: 'me'
+        };
+    
+        // 处理文件上传
+        if(fileInput.files[0]) {
+            const file = fileInput.files[0];
+            const reader = new FileReader();
+            
+            reader.onload = function(e) {
+                message.type = file.type.startsWith('image') ? 'image' : 'audio';
+                message.content = e.target.result;
+                completeSend(message);
+            };
+            reader.readAsDataURL(file);
+        } else {
+            completeSend(message);
+        }
+    
+        input.value = '';
+        fileInput.value = '';
+    }
+    
+    function completeSend(message) {
+        saveMessage(message);
+        appendMessage(message);
+        
+        // 模拟好友回复（3秒后）
+        setTimeout(() => {
+            const friends = JSON.parse(localStorage.getItem('friends')) || [];
+            const targetFriend = friends.find(f => f.phone === currentChatUser);
+            
+            if(targetFriend) {
+                const replyMessage = {
+                    type: 'text',
+                    content: `收到你的消息：【${message.content}】，我会尽快回复！`,
+                    timestamp: new Date(),
+                    sender: targetFriend.phone // 使用好友手机号作为发送者
+                };
+                
+                saveMessage(replyMessage);
+                appendMessage(replyMessage);
+                showNotification();
+            }
+        }, 3000);
+    
+        // 机器人响应（保持原有逻辑）
+        setTimeout(() => {
+            const botResponse = chatBot.respond(message);
+            if(botResponse) {
+                const botMessage = {
+                    type: 'text',
+                    content: botResponse,
+                    timestamp: new Date(),
+                    sender: 'bot'
+                };
+                saveMessage(botMessage);
+                appendMessage(botMessage);
+                showNotification();
+            }
+        }, 1000);
+    }
+    
+    function saveMessage(message) {
+        let messages = JSON.parse(localStorage.getItem(`chat_${currentChatUser}`)) || [];
+        messages.push(message);
+        localStorage.setItem(`chat_${currentChatUser}`, JSON.stringify(messages));
+    }
+    
+    // 新增消息类型处理
+    function appendMessage(msg) {
+        // 新增好友信息获取
+        const friends = JSON.parse(localStorage.getItem('friends')) || [];
+        const senderInfo = friends.find(f => f.phone === msg.sender) || {};
+        
+        let div = document.createElement('div');
+        div.className = `message ${msg.sender === 'me' ? 'sent' : msg.sender === 'bot' ? 'bot' : 'received'}`;
+        
+        // 添加消息元信息
+        const timestamp = new Date(msg.timestamp).toLocaleTimeString();
+        const displayName = msg.sender === 'me' ? '我' : senderInfo.nickname || msg.sender;
+        
+        if(msg.type === 'image') {
+            div.innerHTML = `
+                <div class="meta">
+                    <span class="sender">${displayName}</span>
+                    <span class="time">${timestamp}</span>
+                </div>
+                <img src="${msg.content}" class="msg-image">
+            `;
+        } else if(msg.type === 'audio') {
+            div.innerHTML = `
+                <div class="meta">
+                    <span class="sender">${displayName}</span>
+                    <span class="time">${timestamp}</span>
+                </div>
+                <audio controls class="msg-audio">
+                    <source src="${msg.content}">
+                </audio>
+            `;
+        } else {
+            div.innerHTML = `
+                <div class="meta">
+                    <span class="sender">${displayName}</span>
+                    <span class="time">${timestamp}</span>
+                </div>
+                <div class="text-content">${msg.content}</div>
+            `;
+        }
+        
+        document.getElementById('messageArea').appendChild(div);
+        autoScrollToBottom();
+    }
+    
+    // 添加自动滚动功能
+    function autoScrollToBottom() {
+        const container = document.getElementById('messageArea');
+        container.scrollTop = container.scrollHeight;
+    }
+    
+    // 新增消息提醒功能
+    let notificationCount = 0;
+    function showNotification() {
+        notificationCount++;
+        document.title = `(${notificationCount}) 好友聊天`;
+        
+        // 震动提醒
+        if('vibrate' in navigator) navigator.vibrate(200);
+        
+        // 声音提醒
+        new Audio('notification.mp3').play().catch(() => {});
+    }
+    
+    // 在loadMessages函数前添加：
+    function loadChatInfo() {
+        const friends = JSON.parse(localStorage.getItem('friends')) || [];
+        const targetUser = friends.find(f => f.phone === currentChatUser);
+        document.getElementById('chatTarget').textContent = `正在与 ${targetUser?.nickname || currentChatUser} 聊天`;
+    }
+    
+    // 新增好友列表功能
+    function loadChatFriends() {
+        const friends = JSON.parse(localStorage.getItem('friends')) || [];
+        const container = document.getElementById('chatFriendList');
+        
+        container.innerHTML = friends.map(friend => `
+            <div class="friend-item" onclick="switchChat('${friend.phone}')">
+                <img src="${friend.avatar}" width="30" height="30">
+                ${friend.nickname}
+            </div>
+        `).join('');
+    }
+
+    function toggleSidebar() {
+        document.querySelector('.sidebar').classList.toggle('active');
+    }
+
+    function switchChat(phone) {
+        currentChatUser = phone;
+        window.history.replaceState(null, '', `chat.html?user=${phone}`);
+        
+        // 清空当前消息区域
+        document.getElementById('messageArea').innerHTML = '';
+        
+        // 重置未读计数
+        notificationCount = 0;
+        document.title = "好友聊天";
+        
+        // 加载新聊天信息
+        loadChatInfo();
+        loadMessages();
+        toggleSidebar();
+    }
+
+    // 更新初始化函数
+    window.onload = function() {
+        loadChatFriends();
+        loadChatInfo();
+        loadMessages();
+        
+        // 新增学习搭子欢迎消息
+        const params = new URLSearchParams(window.location.search);
+        if(params.get('type') === 'study_buddy') {
+            setTimeout(() => {
+                const welcomeMsg = {
+                    type: 'text',
+                    content: '👋 欢迎加入学习小组！让我们互相监督共同进步！',
+                    timestamp: new Date(),
+                    sender: 'system'
+                };
+                saveMessage(welcomeMsg);
+                appendMessage(welcomeMsg);
+            }, 500);
+        }
+    };
+    </script>
+    <script>
+    // 新增登录验证
+    (function verifyLogin() {
+        const user = JSON.parse(localStorage.getItem('currentUser'));
+        if (!user) {
+            alert('请先登录');
+            window.location.href = 'user.html';
+        }
+    })();
+</script>
+</body>
+</html>
